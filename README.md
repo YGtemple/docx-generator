@@ -1,133 +1,26 @@
-<div align="right">
+# Word 文档生成工具
 
-**[English](README.md)** · [简体中文](README.zh-CN.md)
+我把常用的文档样式和组件写进 JavaScript 脚本，让标题、正文、表格和信息行保持一致，便于修改内容后重复生成 Word 文档。
 
-</div>
+## 从这里开始
 
-# docx-generator
+| 文件或目录 | 内容 |
+| --- | --- |
+| [gen-docx-v2.js](gen-docx-v2.js) | 当前生成脚本 |
+| [package.json](package.json) | 依赖与生成命令 |
+| [GUIDE.md](GUIDE.md) | 样式与组件说明 |
 
-Generate Word documents in code — a style system plus table, badge and divider components.
+## 使用方法
 
-<sub>JavaScript · single dependency: `docx`</sub>
+安装 Node.js 后，在根目录运行：
 
----
+~~~sh
+npm install
+npm run gen
+~~~
 
-## Why not a template
+脚本会写入当前工作目录的 output.docx，重复运行会覆盖同名文件。修改正文、配色和组件组合后再生成，并用 Word 或兼容软件检查分页。
 
-The usual approach is to take a `.docx` template and replace placeholders. It has three problems:
+## 当前状态
 
-1. **Changing style means opening Word.** Adjust a heading gap or an accent colour, and you are editing a binary file by hand.
-2. **Dynamic content breaks placeholders.** Table rows that vary in count, paragraphs that appear only sometimes — the placeholder scheme collapses quickly.
-3. **No diff.** A `.docx` is a zip. Change the template and there is nothing to review.
-
-This takes the other route: **treat the document as a data structure**. The `docx` library's `Document` / `Paragraph` / `Table` API lets the document be declared in JavaScript.
-
-What that buys:
-
-- Styles live in one object; changing a colour updates the whole document
-- Content is data-driven, so looping out table rows is natural
-- The script is plain text — it goes into git, gets reviewed, diffs cleanly
-
-## Design tokens
-
-Colours are declared once, named by purpose rather than by hue:
-
-```js
-const ALGO = "F77F00";     // accent — algorithm / main line
-const AIGC = "E63946";     // secondary accent — risk / emphasis
-const NEU  = "3EC9A7";     // neutral — supplementary
-const BG_CARD = "F5F3EE";  // card background
-const FG = "1A1A24";       // primary text
-const FG_DIM = "666666";   // secondary text
-const BORDER_C = "DDDDDD"; // borders
-```
-
-Semantic names mean the theme can change ("algorithm" becomes "proposal") without renaming anything.
-
-Chinese and Latin text need separate font slots:
-
-```js
-font: { ascii: "Arial", hAnsi: "Arial", eastAsia: "Microsoft YaHei" }
-```
-
-The `docx` font config has three slots. Set only one and Chinese falls back to a default face that looks visibly off next to Latin text at small sizes.
-
-## Components
-
-### Headings
-
-```js
-heading1(text)            // 36 half-points, primary
-heading2(text, color)     // 28 half-points, accent by default
-heading3(text, color)     // 24 half-points, primary text
-```
-
-Spacing is baked into the component (h1: `before: 360, after: 200`), so heading rhythm stays consistent across the whole document — the part hand-built Word documents rarely get right.
-
-### Paragraphs
-
-```js
-para(text, { center, size, color, bold })   // single colour
-richPara(runs, opts)                         // mixed runs in one paragraph
-```
-
-`richPara` is the important one. Different colours or weights inside one paragraph require multiple `TextRun`s in a single `Paragraph`. The component hides that.
-
-### Info rows
-
-```js
-infoRow(key, val, valColor)
-```
-
-Produces a two-column "label | value" table where the label column is shaded:
-
-```js
-mkCell("Email", { w: 2200, shade: C.bgHead, c: C.dim, b: true, s: 18 })
-mkCell("YOUR_EMAIL@example.com", { w: 6826, c: C.accent, b: true })
-```
-
-The widths (2200 / 6826) are not arbitrary — the A4 text area is about 9026 twips, split roughly 1:3 between label and value, which is the most balanced in practice.
-
-### Badges and dividers
-
-```js
-chip(text, color)       // small shaded tag
-sectionDivider()        // rule between sections
-```
-
-### One thing about borders
-
-```js
-const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
-const thinBorder = { style: BorderStyle.SINGLE, size: 1, color: BORDER_C };
-```
-
-`noBorder` must carry a `color` value even though it is unused. Without it, some Word versions draw a thin black line on cells that are supposed to have no border.
-
-## Files
-
-```
-├── gen-docx.js       # v1 — complete, 30 KB, all components
-├── gen-docx-v2.js    # v2 — refactored, 20 KB, denser abstractions
-├── package.json
-└── README.md
-```
-
-Both versions remain because v2 is not a strict replacement — v1's components are finer-grained and more customisable; v2 packs the common combinations tightly and writes faster.
-
-## Usage
-
-```bash
-npm install docx
-node gen-docx.js      # writes the document to the working directory
-```
-
-The generation logic lives in `main()` — edit it directly. One dependency: `docx`.
-
-## Note
-
-Contact details hard-coded in the original scripts were replaced with placeholders (`YOUR_EMAIL@example.com` / `YOUR_PHONE` / `YOUR_QQ`) before publishing. Change those three to reuse it.
-
-## License
-
-MIT
+当前仓库提供 v2 脚本。package.json 的 gen:v1 仍指向未收录的 gen-docx.js，请使用 npm run gen。自动排版后的页数和字体效果需要在实际阅读软件中复查。
